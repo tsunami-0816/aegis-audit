@@ -104,8 +104,9 @@ public class AuditWorkorderServiceImpl extends ServiceImpl<AuditWorkorderMapper,
                 content.setSummary(dto.getSummary());
             }
             content.setUpdateTime(LocalDateTime.now());
-            contentRecordService.updateById(content);
-            contentRecordService.evictContentDetail(content.getId());
+            if (contentRecordService.updateById(content)) {
+                contentRecordService.evictContentDetail(content.getId());
+            }
         }
 
         log.info("Workorder reviewed: id={}, handlerId={}, status={}", workorderId, handlerId, dto.getAuditStatus());

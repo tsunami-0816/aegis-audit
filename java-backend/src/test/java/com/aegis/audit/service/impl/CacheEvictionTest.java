@@ -117,4 +117,53 @@ class CacheEvictionTest {
         assertEquals("PASSED", content.getAuditStatus());
         assertEquals("LOW", content.getRiskLevel());
     }
+
+    @Test
+    void reviewDoesNotEvictCacheWhenContentUpdateFails() {
+        AuditWorkorderServiceImpl service = spy(new AuditWorkorderServiceImpl(
+                contentRecordService, sysUserService
+        ));
+        AuditWorkorder workorder = new AuditWorkorder();
+        workorder.setId(1L);
+        workorder.setContentId(42L);
+        workorder.setStatus("ASSIGNED");
+
+        ContentRecord content = new ContentRecord();
+        content.setId(42L);
+        content.setAuditStatus("PROCESSING");
+
+        ReviewDTO dto = new ReviewDTO();
+        dto.setAuditStatus("PASSED");
+
+        doReturn(workorder).when(service).getById(1L);
+        doReturn(true).when(service).updateById(any(AuditWorkorder.class));
+        when(contentRecordService.getById(42L)).thenReturn(content);
+        when(contentRecordService.updateById(content)).thenReturn(false);
+
+        service.review(1L, 9L, dto);
+
+        verify(contentRecordService, org.mockito.Mockito.never()).evictContentDetail(any());
+    }
+
+    @Test
+    void reviewDoesNotEvictCacheWhenContentMissing() {
+        AuditWorkorderServiceImpl service = spy(new AuditWorkorderServiceImpl(
+                contentRecordService, sysUserService
+        ));
+        AuditWorkorder workorder = new AuditWorkorder();
+        workorder.setId(1L);
+        workorder.setContentId(42L);
+        workorder.setStatus("ASSIGNED");
+
+        ReviewDTO dto = new ReviewDTO();
+        dto.setAuditStatus("PASSED");
+
+        doReturn(workorder).when(service).getById(1L);
+        doReturn(true).when(service).updateById(any(AuditWorkorder.class));
+        when(contentRecordService.getById(42L)).thenReturn(null);
+
+        service.review(1L, 9L, dto);
+
+        verify(contentRecordService, org.mockito.Mockito.never()).evictContentDetail(any());
+    }
 }
