@@ -14,6 +14,7 @@ import com.aegis.audit.vo.ContentDetailVO;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.aegis.audit.mapper.ContentRecordMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -65,7 +66,10 @@ public class ContentRecordServiceImpl extends ServiceImpl<ContentRecordMapper, C
 
         save(record);
 
-        String requestId = UUID.randomUUID().toString();
+        String requestId = MDC.get("requestId");
+        if (requestId == null || requestId.isBlank()) {
+            requestId = UUID.randomUUID().toString();
+        }
         log.info("[SUBMIT_CONTENT] requestId={}, userId={}, contentId={}, contentLength={}",
                 requestId, userId, record.getId(), dto.getContent().length());
 
@@ -159,6 +163,17 @@ public class ContentRecordServiceImpl extends ServiceImpl<ContentRecordMapper, C
         redisTemplate.opsForValue().set(cacheKey, vo, CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);
 
         return vo;
+    }
+
+    @Override
+    public void evictContentDetail(Long contentId) {
+        if (contentId == null) {
+            return;
+        }
+        String cacheKey = CONTENT_DETAIL_CACHE_KEY + contentId;
+        redisTemplate.delete(cacheKey);
+        String requestId = MDC.get("requestId");
+        log.info("[CONTENT_CACHE] requestId={}, evict contentId={}, cacheKey={}", requestId, contentId, cacheKey);
     }
 
     @Override

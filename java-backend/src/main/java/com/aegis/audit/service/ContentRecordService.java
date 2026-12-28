@@ -11,6 +11,8 @@ public interface ContentRecordService extends IService<ContentRecord> {
 
     ContentDetailVO getContentDetail(Long id);
 
+    void evictContentDetail(Long contentId);
+
     java.util.List<ContentDetailVO> listByUserId(Long userId);
 
     java.util.List<ContentDetailVO> listAll();

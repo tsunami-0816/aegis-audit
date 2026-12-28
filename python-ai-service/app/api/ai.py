@@ -1,5 +1,5 @@
 import logging
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.schemas.ai import (
     TextAuditRequest,
@@ -16,10 +16,11 @@ router = APIRouter(prefix="/api/ai", tags=["AI服务"])
 
 
 @router.post("/text-audit", summary="文本违规检测", response_model=ApiResponse[TextAuditResponse])
-async def text_audit(request: TextAuditRequest):
-    logger.info(f"[TEXT_AUDIT] Received request, text length: {len(request.text)}")
+async def text_audit(request: TextAuditRequest, http_request: Request):
+    request_id = http_request.headers.get("x-request-id") or "-"
+    logger.info(f"[TEXT_AUDIT] requestId={request_id}, Received request, text length: {len(request.text)}")
     result = ai_service.audit_text(request.text)
-    logger.info(f"[TEXT_AUDIT] Completed, risk_level: {result.risk_level}, violation_type: {result.violation_type}")
+    logger.info(f"[TEXT_AUDIT] requestId={request_id}, Completed, risk_level: {result.risk_level}, violation_type: {result.violation_type}")
     return ApiResponse.success(data=result.to_dict(), message="检测完成")
 
 

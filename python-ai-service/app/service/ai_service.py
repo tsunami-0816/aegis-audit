@@ -47,6 +47,7 @@ class SummaryResult:
 
 
 class AIService:
+    RULE_VERSION = "v2"
     VIOLATION_KEYWORDS = {
         ViolationType.PORNOGRAPHY: [
             "色情", "裸体", "做爱", "性交", "性器官", "手淫", "卖淫", "嫖娼",
@@ -107,26 +108,14 @@ class AIService:
                 break
 
         if detected_type == ViolationType.NONE:
-            import random
-            rand = random.random()
-            if rand < 0.3:
-                return AuditResult(
-                    risk_level=RiskLevel.HIGH,
-                    violation_type=ViolationType.ADVERTISING,
-                    suggestion="检测到潜在违规内容，风险等级高，建议人工复核"
+            return AuditResult(
+                risk_level=RiskLevel.LOW,
+                violation_type=ViolationType.NONE,
+                suggestion=(
+                    "未命中四类关键词，按规则兜底判定为低风险；"
+                    f"原因：无关键词命中（规则版本 {self.RULE_VERSION}）"
                 )
-            elif rand < 0.6:
-                return AuditResult(
-                    risk_level=RiskLevel.MEDIUM,
-                    violation_type=ViolationType.ADVERTISING,
-                    suggestion="检测到需要关注的内容，风险等级中，建议人工复核"
-                )
-            else:
-                return AuditResult(
-                    risk_level=RiskLevel.LOW,
-                    violation_type=ViolationType.NONE,
-                    suggestion="内容合规，未检测到违规信息"
-                )
+            )
 
         threshold = self.RISK_THRESHOLD.get(detected_type, {"low": 1, "high": 3})
         if keyword_count >= threshold["high"]:

@@ -147,6 +147,15 @@ npm run dev -- --host 0.0.0.0
 4. **处理工单**：管理员审核高/中风险内容，支持通过或拒绝
 5. **查看状态**：用户可在仪表盘查看审核结果
 
+## 📊 Benchmark（v2）
+
+- 本地可复现压测（仅 Python `POST /api/ai/text-audit` 单接口、顺序单连接）：见 `docs/benchmark/README.md`，原始输出在 `docs/benchmark/results_20261228.json`。
+- 复跑命令（仓库根目录）：
+  ```powershell
+  py -3.11 scripts/benchmark/bench_text_audit.py --requests 200 --warmup 20 --out docs/benchmark/results_latest.json
+  ```
+- 口径：数字只从原始 JSON 的 `latencies_ms` 复算；不引用无原始输出的性能数字，不把单接口结果说成全链路/生产性能。
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
