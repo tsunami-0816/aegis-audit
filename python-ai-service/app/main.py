@@ -13,16 +13,17 @@ app = FastAPI(
     title="AegisAudit AI Service",
     description="AegisAudit AI 能力服务",
     version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc"
+    docs_url="/docs" if settings.DEBUG else None,
+    redoc_url="/redoc" if settings.DEBUG else None,
+    openapi_url="/openapi.json" if settings.DEBUG else None
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-Id"],
 )
 
 app.include_router(health_router, tags=["健康检查"])
@@ -47,6 +48,6 @@ async def api_root():
                 "/api/ai/text-audit",
                 "/api/ai/summary"
             ],
-            "docs": "/docs"
+            "docs": "/docs" if settings.DEBUG else None
         }
     }

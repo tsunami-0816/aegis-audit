@@ -3,6 +3,7 @@ package com.aegis.audit.utils;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -15,11 +16,28 @@ import java.util.function.Function;
 @Component
 public class JwtUtil {
 
-    @Value("${jwt.secret:audit-jwt-secret-key-256-bits-minimum-length-required}")
+    private static final int MIN_SECRET_BYTES = 32;
+    private static final String LEGACY_DEFAULT_SECRET = "audit-jwt-secret-key-256-bits-minimum-length-required";
+
+    @Value("${jwt.secret}")
     private String secret;
 
     @Value("${jwt.expiration:86400000}")
     private Long expiration;
+
+    @PostConstruct
+    void validateSecret() {
+        String value = secret == null ? "" : secret;
+        String lower = value.toLowerCase();
+        if (value.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES
+                || LEGACY_DEFAULT_SECRET.equals(value)
+                || lower.startsWith("change-me")
+                || lower.startsWith("your-")) {
+            throw new IllegalStateException(
+                    "JWT_SECRET must be set to a random secret of at least " + MIN_SECRET_BYTES
+                            + " bytes and must not use the legacy default or a placeholder");
+        }
+    }
 
     private SecretKey getSigningKey() {
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);

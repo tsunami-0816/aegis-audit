@@ -2,7 +2,6 @@ package com.aegis.audit.service.impl;
 
 import com.aegis.audit.dto.AiAuditResponse;
 import com.aegis.audit.service.AiService;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -47,8 +46,8 @@ public class AiServiceImpl implements AiService {
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("text", text);
 
-            String requestJson = objectMapper.writeValueAsString(requestBody);
-            log.info("[AI_AUDIT] requestId={}, url={}, request={}", effectiveRequestId, url, requestJson);
+            int textLength = text == null ? 0 : text.length();
+            log.info("[AI_AUDIT] requestId={}, url={}, textLength={}", effectiveRequestId, url, textLength);
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -61,18 +60,19 @@ public class AiServiceImpl implements AiService {
             AiAuditResponse response = restTemplate.postForObject(url, entity, AiAuditResponse.class);
 
             long duration = System.currentTimeMillis() - startTime;
-            String responseJson = response != null ? objectMapper.writeValueAsString(response) : "null";
-            log.info("[AI_AUDIT] requestId={}, duration={}ms, response={}", effectiveRequestId, duration, responseJson);
+            if (response != null && response.getData() != null) {
+                log.info("[AI_AUDIT] requestId={}, duration={}ms, riskLevel={}, suggestion={}, violationType={}",
+                        effectiveRequestId, duration, response.getData().getRiskLevel(),
+                        response.getData().getSuggestion(), response.getData().getViolationType());
+            } else {
+                log.warn("[AI_AUDIT] requestId={}, duration={}ms, empty response", effectiveRequestId, duration);
+            }
 
             return response;
 
         } catch (RestClientException e) {
             long duration = System.currentTimeMillis() - startTime;
             log.error("[AI_AUDIT] requestId={}, duration={}ms, RestClientException: {}", effectiveRequestId, duration, e.getMessage(), e);
-            return null;
-        } catch (JsonProcessingException e) {
-            long duration = System.currentTimeMillis() - startTime;
-            log.error("[AI_AUDIT] requestId={}, duration={}ms, JsonProcessingException: {}", effectiveRequestId, duration, e.getMessage(), e);
             return null;
         }
     }

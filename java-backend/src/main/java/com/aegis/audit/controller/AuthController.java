@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -92,11 +93,8 @@ public class AuthController {
         SysUser sysUser = new SysUser();
         sysUser.setUsername(registerDTO.getUsername());
         sysUser.setPassword(passwordEncoder.encode(registerDTO.getPassword()));
-        String role = registerDTO.getRole();
-        if (!"ADMIN".equals(role) && !"USER".equals(role)) {
-            role = "USER";
-        }
-        sysUser.setRole(role);
+        // 公共注册接口不得接受客户端指定的角色，统一落为普通用户，防止自提权为 ADMIN。
+        sysUser.setRole("USER");
         sysUser.setCreateTime(LocalDateTime.now());
         sysUser.setUpdateTime(LocalDateTime.now());
 
@@ -139,11 +137,23 @@ public class AuthController {
     }
 
     @PostMapping("/reset-password")
-    @Operation(summary = "重置密码", description = "根据用户名重置密码")
-    public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordDTO resetPasswordDTO) {
-        log.info("Password reset attempt for user: {}", resetPasswordDTO.getUsername());
+    @Operation(summary = "重置密码", description = "已登录用户修改本人密码（禁止匿名或跨用户重置）")
+    public Result<Void> resetPassword(
+            @Valid @RequestBody ResetPasswordDTO resetPasswordDTO,
+            Authentication authentication
+    ) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new AccessDeniedException("请先登录");
+        }
+        String currentUsername = authentication.getName();
+        if (!currentUsername.equals(resetPasswordDTO.getUsername())) {
+            log.warn("Rejected cross-user password reset attempt by: {}", currentUsername);
+            throw new AccessDeniedException("只能修改当前登录用户的密码");
+        }
+        log.info("Password reset attempt for current user: {}", currentUsername);
 
-        SysUser sysUser = userDetailsService.getSysUserByUsername(resetPasswordDTO.getUsername());
+        SysUser sysUser = userDetailsService.getSysUserByUsername(currentUsername);
         if (sysUser == null) {
             throw new BusinessException("用户不存在");
         }
@@ -152,7 +162,7 @@ public class AuthController {
         sysUser.setUpdateTime(LocalDateTime.now());
         sysUserService.updateById(sysUser);
 
-        log.info("Password reset success for user: {}", resetPasswordDTO.getUsername());
+        log.info("Password reset success for current user: {}", currentUsername);
         return Result.success("密码重置成功");
     }
 

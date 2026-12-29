@@ -4,7 +4,7 @@
 
 ## ✨ Features
 
-- **用户管理**：注册、登录、编辑资料、忘记密码
+- **用户管理**：注册（固定普通用户）、登录、编辑资料、登录后修改本人密码
 - **内容审核**：用户提交内容，AI 自动审核，风险等级判定
 - **工单管理**：管理员处理审核工单，支持通过/拒绝操作
 - **角色权限**：管理员/普通用户角色分离，菜单权限控制
@@ -83,8 +83,9 @@ aegis-audit/
 git clone https://github.com/tsunami-0816/aegis-audit.git
 cd aegis-audit
 
-# Copy environment variables
+# Copy environment variables and fill in strong values before startup
 cp .env.example .env
+# Edit .env: replace every change-me placeholder (database/Redis passwords, JWT_SECRET >=32 bytes, ADMIN_INITIAL_PASSWORD >=12 chars)
 
 # Start all services (MySQL, Redis, Java Backend, Python AI Service)
 docker compose up -d
@@ -109,21 +110,20 @@ npm run dev -- --host 0.0.0.0
 
 - **Frontend**: http://localhost:3000
 - **API Documentation**: http://localhost:8081/api/doc.html
-- **AI Service**: http://localhost:8001/docs
+- **AI Service**: http://localhost:8001/docs（仅 `DEBUG=true` 时开启，生产默认关闭）
 
-## 🔐 Default Accounts
+## 🔐 Admin Account
 
-| Username | Password | Role |
-|----------|----------|------|
-| admin | admin | ADMIN |
-| user | user123 | USER |
+- 不再提供默认账号密码；首次启动由 `ADMIN_INITIAL_PASSWORD` 环境变量创建 `admin`（至少 12 位且不能是常见弱口令）。
+- 若数据库中仍是历史默认弱口令，启动时会强制用 `ADMIN_INITIAL_PASSWORD` 轮换；已有强口令不会被启动覆盖。
+- 公共注册接口固定写入 `USER` 角色，客户端传入的 `role` 字段会被忽略。
 
 ## 🔄 API Endpoints
 
 ### Authentication
 - `POST /api/auth/register` - 用户注册
 - `POST /api/auth/login` - 用户登录
-- `POST /api/auth/reset-password` - 重置密码
+- `POST /api/auth/reset-password` - 已登录用户修改本人密码（需 JWT，禁止跨用户重置）
 - `PUT /api/auth/profile` - 更新资料
 
 ### Content
@@ -141,7 +141,7 @@ npm run dev -- --host 0.0.0.0
 
 ## 📋 Usage
 
-1. **注册账号**：选择普通用户或管理员角色
+1. **注册账号**：公开注册固定为普通用户角色
 2. **提交内容**：普通用户提交文本内容进行审核
 3. **AI审核**：系统自动调用AI服务进行风险检测
 4. **处理工单**：管理员审核高/中风险内容，支持通过或拒绝

@@ -8,7 +8,10 @@ class Settings(BaseSettings):
     PORT: int = 8000
     DEBUG: bool = False
 
-    CORS_ORIGINS: list[str] = ["*"]
+    CORS_ORIGINS: list[str] = [
+        "http://localhost:3003",
+        "http://127.0.0.1:3003",
+    ]
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

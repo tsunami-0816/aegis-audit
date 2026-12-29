@@ -98,21 +98,26 @@ docker compose logs --tail=100 java-backend
 
 ## 环境变量
 
-可以通过创建 `.env` 文件覆盖默认配置：
+启动前必须创建 `.env` 并替换全部 `change-me` 占位值；缺少必填变量时 `docker compose` 会直接拒绝启动：
 
 ```bash
 cp .env.example .env
 ```
 
-`.env` 文件示例：
+`.env` 必需变量（不要提交到版本库）：
 
 ```env
-MYSQL_ROOT_PASSWORD=your_password
+MYSQL_ROOT_PASSWORD=<强随机数据库密码>
 MYSQL_DATABASE=aegis_audit
-REDIS_PASSWORD=your_redis_password
-JWT_SECRET=your-jwt-secret-key
+REDIS_PASSWORD=<强随机Redis密码>
+JWT_SECRET=<至少32字节的随机串>
 JWT_EXPIRATION=86400000
+ADMIN_INITIAL_PASSWORD=<至少12位强密码，不能是常见弱口令>
 ```
+
+- 数据库、Redis、Java、Python 服务端口仅绑定 `127.0.0.1`，不对外网开放。
+- `ADMIN_INITIAL_PASSWORD` 仅在首次创建 admin 或轮换历史默认弱口令时使用；已有强口令不会被重写。
+- 管理员密码不会写入仓库或日志。
 
 ## 访问地址
 
@@ -121,8 +126,8 @@ JWT_EXPIRATION=86400000
 - Knife4j文档: http://localhost:8080/api/doc.html
 
 ### Python AI服务
-- 基础地址: http://localhost:8000/api
-- Swagger文档: http://localhost:8000/docs
+- 基础地址: http://localhost:8001/api
+- Swagger文档: http://localhost:8001/docs（仅设置 `DEBUG=true` 开启，默认关闭）
 
 ### 数据库
 - MySQL: localhost:3306 (root/配置的密码)

@@ -13,7 +13,6 @@ export const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [role, setRole] = useState<'USER' | 'ADMIN'>('USER');
 
   const { register, isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
@@ -40,7 +39,7 @@ export const Register = () => {
     setLoading(true);
 
     try {
-      await register({ username, password, role });
+      await register({ username, password });
       navigate('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : '注册失败');
@@ -88,34 +87,7 @@ export const Register = () => {
               placeholder="请再次输入密码"
             />
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">账户类型</label>
-              <div className="flex gap-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="role"
-                    value="USER"
-                    checked={role === 'USER'}
-                    onChange={(e) => setRole(e.target.value as 'USER' | 'ADMIN')}
-                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                  />
-                  <span className="text-sm text-gray-700">普通用户</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="role"
-                    value="ADMIN"
-                    checked={role === 'ADMIN'}
-                    onChange={(e) => setRole(e.target.value as 'USER' | 'ADMIN')}
-                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                  />
-                  <span className="text-sm text-gray-700">管理员</span>
-                </label>
-              </div>
-            </div>
-
+            
             {error && (
               <div className="flex items-center gap-2 text-sm text-red-500 bg-red-50 rounded-lg p-3">
                 <Lock className="w-4 h-4" />

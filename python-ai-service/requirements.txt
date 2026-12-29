@@ -1,6 +1,6 @@
-fastapi==0.110.0
-uvicorn[standard]==0.28.0
-pydantic==2.7.4
-pydantic-settings==2.1.0
+fastapi==0.170.1
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
 jieba==0.42.1
-python-multipart==0.0.9
+python-multipart==0.0.37
