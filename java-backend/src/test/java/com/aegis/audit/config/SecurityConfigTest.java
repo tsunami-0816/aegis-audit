@@ -84,4 +84,17 @@ class SecurityConfigTest {
                         .content("{\"username\":\"admin\",\"newPassword\":\"NewPass#123\"}"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void forbiddenResponseCarriesCorsHeaderForAllowedOrigin() throws Exception {
+        mockMvc.perform(get("/api/dashboard/stats").header("Origin", "http://127.0.0.1:3003"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://127.0.0.1:3003"));
+    }
+
+    @Test
+    void corsHeaderAbsentForUntrustedOrigin() throws Exception {
+        mockMvc.perform(get("/api/health").header("Origin", "http://evil.example"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
 }

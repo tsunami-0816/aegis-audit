@@ -25,7 +25,8 @@ api.interceptors.response.use(
     return response.data;
   },
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 ||
+        (error.response?.status === 403 && error.response?.data && error.response.data.code === undefined)) {
       const currentPath = window.location.pathname;
       if (currentPath !== '/') {
         localStorage.removeItem('token');

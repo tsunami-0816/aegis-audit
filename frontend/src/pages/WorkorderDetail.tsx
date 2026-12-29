@@ -12,12 +12,14 @@ export const WorkorderDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [reviewReason, setReviewReason] = useState('');
+  const [attempted, setAttempted] = useState(false);
 
   const { currentWorkorder, detail, review, loading } = useWorkorderStore();
 
   useEffect(() => {
     if (id) {
-      detail(id);
+      setAttempted(false);
+      Promise.resolve(detail(id)).finally(() => setAttempted(true));
     }
   }, [id, detail]);
 
@@ -32,8 +34,35 @@ export const WorkorderDetail = () => {
     }
   };
 
-  if (loading || !currentWorkorder) {
+  if (loading || (!currentWorkorder && !attempted)) {
     return <Loading />;
+  }
+
+  if (!currentWorkorder) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Button variant="secondary" size="sm" onClick={() => navigate('/workorders')}>
+            <ArrowLeft className="w-4 h-4 mr-1" />
+            返回列表
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">工单详情</h1>
+            <p className="text-gray-500">工单编号: {id}</p>
+          </div>
+        </div>
+        <Card>
+          <div className="py-12 text-center">
+            <AlertTriangle className="w-10 h-10 text-yellow-500 mx-auto mb-3" />
+            <p className="text-gray-700 font-medium">工单不存在或已被删除</p>
+            <p className="text-sm text-gray-500 mt-1">请返回工单列表重新选择</p>
+            <Button className="mt-5" onClick={() => navigate('/workorders')}>
+              返回工单列表
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
   }
 
   const workorder = currentWorkorder;

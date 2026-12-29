@@ -12,18 +12,35 @@ interface AuthState {
   init: () => void;
 }
 
+const readStoredAuth = (): Pick<AuthState, 'token' | 'user' | 'isAuthenticated'> => {
+  const token = localStorage.getItem('token');
+  const userStr = localStorage.getItem('user');
+  if (!token || !userStr) {
+    return { token: null, user: null, isAuthenticated: false };
+  }
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (payload.exp && payload.exp * 1000 <= Date.now()) {
+      throw new Error('token expired');
+    }
+    const user = JSON.parse(userStr) as LoginVO;
+    return { token, user, isAuthenticated: true };
+  } catch {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    return { token: null, user: null, isAuthenticated: false };
+  }
+};
+
+const initialAuth = readStoredAuth();
+
 export const useAuthStore = create<AuthState>((set) => ({
-  token: null,
-  user: null,
-  isAuthenticated: false,
+  token: initialAuth.token,
+  user: initialAuth.user,
+  isAuthenticated: initialAuth.isAuthenticated,
 
   init: () => {
-    const token = localStorage.getItem('token');
-    const userStr = localStorage.getItem('user');
-    if (token && userStr) {
-      const user = JSON.parse(userStr) as LoginVO;
-      set({ token, user, isAuthenticated: true });
-    }
+    set(readStoredAuth());
   },
 
   login: async (dto) => {

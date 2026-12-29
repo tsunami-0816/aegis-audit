@@ -98,7 +98,7 @@ const App = () => {
         <Route
           path="/workorders"
           element={
-            <PrivateRoute>
+            <PrivateRoute requireAdmin>
               <Layout>
                 <WorkorderList />
               </Layout>
@@ -109,7 +109,7 @@ const App = () => {
         <Route
           path="/workorders/:id"
           element={
-            <PrivateRoute>
+            <PrivateRoute requireAdmin>
               <Layout>
                 <WorkorderDetail />
               </Layout>
